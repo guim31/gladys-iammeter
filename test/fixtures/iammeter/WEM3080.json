@@ -1,0 +1,11 @@
+{
+  "_source": "simulator.iammeter.com/WEM3080/api/monitor (official IAMMETER simulator), serial and MAC replaced",
+  "ssid": "IAMMETER-Simulator",
+  "sig": 100,
+  "mac": "02000000A001",
+  "version": "simulator-1.0",
+  "server": "em",
+  "SN": "TESTA001",
+  "model": "WEM3080",
+  "Data": [228.5, 0.0, 0.0, 981.32, 0.0, 50.01, 0.0]
+}

@@ -1,0 +1,13 @@
+{
+  "_source": "iammeter.com 'blog-fw-features' section 5.1 (three-phase /monitorjson sample), serial and MAC replaced",
+  "method": "uploadsn",
+  "mac": "02000000A004",
+  "version": "i.76.062",
+  "server": "em",
+  "SN": "TESTA004",
+  "Datas": [
+    [220.0, 9.99, 2198, 11.337, 11.201, 49.99, 1.0],
+    [222.5, 9.99, 1100, 11.039, 10.908, 49.99, 0.5],
+    [263.5, 9.99, 1213, 10.975, 10.846, 49.99, 0.55]
+  ]
+}

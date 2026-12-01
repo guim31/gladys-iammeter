@@ -1,41 +1,45 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene action handlers (manifest `scene_actions`, Gladys 5.1+).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
-//
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// `read_meter` reads a meter right now and gives its values to the following
+// actions of the scene, frequency and power factor included (Gladys has no
+// feature for them). The triggers are fired by the hub, never by an action.
 // -----------------------------------------------------------------------------
 
-import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { ACTION_TEXT, ActionFailure } from './texts.js';
 
-const logger = createLogger({ name: 'scenes' });
+const round = (value, decimals) =>
+  value === null || value === undefined ? null : Number(value.toFixed(decimals));
+
+/** Average of the phases that have a value (three-phase power factor). */
+function average(values) {
+  const present = values.filter((value) => typeof value === 'number');
+  return present.length === 0 ? null : present.reduce((t, v) => t + v, 0) / present.length;
+}
+
+export function meterOutputs(reading) {
+  const { total, lines } = reading;
+  const outputs = {
+    power: round(total.power, 1),
+    import_kwh: round(total.importKwh, 3),
+    export_kwh: round(total.exportKwh, 3),
+    voltage: round(total.voltage ?? average(lines.map((line) => line.voltage)), 1),
+    frequency: round(total.frequency, 2),
+    power_factor: round(total.powerFactor ?? average(lines.map((line) => line.powerFactor)), 2),
+  };
+  // Outputs are scalars: a value the meter does not give is left out.
+  return Object.fromEntries(Object.entries(outputs).filter(([, value]) => value !== null));
+}
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  async read_meter(hub, { fields }) {
+    const { record, ok } = await hub.readNow(fields.device);
+    if (!record) {
+      throw new ActionFailure(ACTION_TEXT.unknownMeter);
+    }
+    if (!ok) {
+      throw new ActionFailure(ACTION_TEXT.meterUnreachable);
+    }
+    return meterOutputs(record.reading);
   },
 };

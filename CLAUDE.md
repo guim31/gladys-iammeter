@@ -5,7 +5,9 @@ contributors.
 
 ## What this is
 
-A Gladys Assistant **external integration**: a Node.js service (Node 22+, ESM,
+A Gladys Assistant **external integration** for the IAMMETER Wi-Fi energy
+meters (WEM3080, WEM3162, WEM3080T, WEM3046T, WEM3050T), read over their local
+HTTP API: a Node.js service (Node 22+, ESM,
 no build step) that runs in its own sandboxed Docker container and talks to
 Gladys through
 [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js),
@@ -31,16 +33,21 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+index.js                          SDK wiring only (registerHandlers + shutdown)
+src/app.js                        every SDK handler, wired to the hub (the tests use it too)
+src/hub.js                        IamMeterHub: reading timer, devices, states and budget, badges, triggers
+src/devices.js                    meter -> Gladys device: feature keys, specs, names, values
+src/iammeter/client.js            HTTP client: basic auth, /api/monitor then /monitorjson, errors
+src/iammeter/parse.js             Data / Datas (+ "net" row) -> normalized reading
+src/scenes.js                     scene action `read_meter`
+src/widgets.js                    dashboard widget `live_meter`
+src/texts.js                      connection status, action reports and errors (four languages)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (en and fr mandatory)
+test/                             node --test, against the SDK's fake Gladys and fake meters
+test/fixtures/iammeter/           answers of the official simulator and of the documentation
+tools/fake-iammeter.mjs           a simulated meter (tests, Docker check)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -58,7 +65,7 @@ test/                             node --test, against the SDK's fake Gladys (in
   one, `0`/`0` for a feature without a range (text, image...). A missing one
   can pass the publication on a core that does not check it, then fail when
   the user clicks "Add" (HTTP 422 `t_device_feature.min cannot be null`). The
-  SDK's fake Gladys refuses it on publication, and `test/devices.test.js`
+  SDK's fake Gladys refuses it on publication, and `test/gladys-rules.test.js`
   checks them.
 - **The container rootfs is read-only.** Write only under `/data`, the one
   writable volume. Never log tokens, passwords or API keys.
@@ -78,8 +85,10 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** is in four languages (English, French, German with
+  "du", Spanish with "usted"): manifest texts, action and widget messages,
+  feature names, and `docs/{en,fr,de,es}.md` with the same sections.
+  `test/i18n.test.js` checks them.
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -259,3 +268,63 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## IAMMETER (gladys-iammeter)
+
+**API locale** (sources : doc « energy meter json value » d'iammeter.com, simulateur officiel
+`simulator.iammeter.com/<modèle>/api/monitor`, bibliothèque Python `iammeter` de Home Assistant)
+
+- HTTP port 80, authentification basique, identifiants de la page web du compteur (`admin`/`admin`
+  d'usine ; mauvais identifiants : 401). `GET /api/monitor` (firmware récent : `model`, `sig` = signal
+  Wi-Fi en %, `ssid`) ou `GET /monitorjson` (ancien firmware, et la bibliothèque de HA) : le client
+  essaie le premier, bascule sur 404 et retient le chemin par adresse.
+- Monophasé : `Data` = [tension, courant, puissance signée, import kWh, export kWh, fréquence, facteur
+  de puissance] ; seulement les cinq premiers sur les vieux firmwares. Le WEM3162 répond `data` en
+  minuscules, sans `SN` : la MAC sert alors de numéro de série.
+- Triphasé (WEM3080T, WEM3046T, WEM3050T) : `Datas`, une ligne par phase A, B, C ; une quatrième ligne
+  « net » sur certains firmwares (mode net metering : puissance, import, export nets), lue par HA. Sans
+  elle, les totaux sont la somme des phases. Une phase morte lit 0 Hz : la fréquence vient d'une phase
+  vivante. Le courant n'est pas signé, la puissance l'est (export négatif).
+- Ni MQTT ni Modbus TCP en 1.0. Aucune annonce mDNS documentée : adresses saisies à la main.
+- La page d'iammeter.com sur l'API locale (`blog-fw-localapi`) renvoie 404 depuis le passage au domaine
+  cloud.iammeter.com ; le certificat d'`assets.iammeter.com` est incomplet (chaîne) : logo pris dans
+  home-assistant/brands.
+
+**Gladys**
+
+- Couples : puissance totale `energy-sensor/power` signée (bornes symétriques), import
+  `energy-sensor/index` (consommation et coût), export `grid-sensor/output-index` (affiché, jamais
+  recompté), tension/courant `energy-sensor/voltage|current`, par phase sur les triphasés (clés `-a`,
+  `-b`, `-c`, noms « phase A », comme l'application IAMMETER). **Ni hertz ni facteur de puissance dans
+  Gladys** : fréquence et facteur de puissance passent par le widget et les sorties de `read_meter`
+  (même choix que gladys-netio).
+- Rien n'est écrit dans `/data` : un compteur déjà ajouté est reconstruit depuis `gladys.devices`
+  (paramètres `HOST`, `SERIAL_NUMBER`, `PHASES`), pour avoir son badge même s'il ne répond pas au
+  démarrage.
+- Rythme : minuteur interne (5 s à 1 min), `should_poll: false`, `onPoll` en repli (saute si lu il y a
+  moins d'une demi-période). Puissances à chaque lecture si elles changent ; index, tensions, courants
+  au plus une fois par minute ; battement de 30 min. Le hub tient lui-même le dédoublonnage et le
+  battement (`record.sent`, horloge injectable) et publie par `publishStates` : le battement de
+  `publishChangedStates` du SDK lit `Date.now()` et ne se teste pas. Budget commun de 240 états/minute.
+- Injoignable après 3 lectures sans réponse (badge, `meter_unreachable`) ; retour : `meter_back_online`.
+  Pas d'événement pour un compteur jamais lu depuis le démarrage.
+- Phases : perdue sous 100 V, revenue à partir de 180 V (hystérésis), un événement par transition, rien
+  à la première lecture ni à celle qui suit une perte de contact.
+- Widget : le libellé d'une jauge est tronqué à **24 caractères** par le cœur (`validateWidgetContent`
+  le signale) : le nom du compteur va dans la dernière ligne de la liste d'état.
+
+**Vérification Docker** (faite le 01/12/2026, à refaire après un changement du client ou du hub)
+
+```bash
+sg docker -c 'docker build -t gladys-test-iammeter:dev .'
+sg docker -c 'docker network create gladys-test-iammeter'
+sg docker -c 'docker run -d --name gladys-test-iammeter-fake --network gladys-test-iammeter \
+  -v $PWD/tools:/fake/tools:ro -v $PWD/test/fixtures:/fake/test/fixtures:ro -w /fake \
+  gladys-test-iammeter:dev node tools/fake-iammeter.mjs --model WEM3080T --port 8080'
+sg docker -c 'docker run --rm --network gladys-test-iammeter --cap-drop ALL \
+  --security-opt no-new-privileges --read-only --memory 256m --pids-limit 256 \
+  -v gladys-test-iammeter-data:/data -v $PWD/tools/docker-check.mjs:/app/tools/docker-check.mjs:ro \
+  -e FAKE_HOST=gladys-test-iammeter-fake:8080 gladys-test-iammeter:dev node tools/docker-check.mjs'
+```
+
+Puis tout supprimer (`docker rm -f`, `docker network rm`, `docker volume rm`, `docker rmi`).

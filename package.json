@@ -1,8 +1,8 @@
 {
-  "name": "gladys-integration-template-js",
+  "name": "gladys-iammeter",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "IAMMETER Wi-Fi energy meters (single and three-phase) for Gladys Assistant, read over their local API.",
   "type": "module",
   "main": "index.js",
   "scripts": {
