@@ -43,7 +43,7 @@ export function parseHosts(raw) {
       .trim()
       .replace(/^https?:\/\//i, '')
       // Credentials pasted in a URL (admin:secret@...) are dropped, never kept.
-      .replace(/^[^@/]*@/, '')
+      .replace(/^.*@/, '')
       .replace(/\/.*$/, '');
     if (!text) {
       continue;
