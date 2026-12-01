@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
 ### Added
 
 - IAMMETER Wi-Fi energy meters read over their local API (HTTP, basic
@@ -29,3 +31,6 @@ the notes of the version's GitHub Release.
 - "IAMMETER live" dashboard widget: power gauge, indexes, voltage, current and
   power factor per phase, grid frequency.
 - English, French, German and Spanish texts and documentation.
+
+[Unreleased]: https://github.com/guim31/gladys-iammeter/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-iammeter/releases/tag/v1.0.0
