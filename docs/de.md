@@ -1,0 +1,138 @@
+# IAMMETER
+
+Lies deine [IAMMETER](https://www.iammeter.com)-WLAN-Energiezähler in Gladys
+aus, im lokalen Netz: den einphasigen **WEM3080** (und den älteren
+**WEM3162**) und die dreiphasigen **WEM3080T**, **WEM3046T** und
+**WEM3050T**. Leistung, Zählerstände für Bezug und Einspeisung, Spannung und
+Strom (je Phase bei Drehstromzählern), bereit für den Energie-Tab von Gladys,
+mit einem Dashboard-Widget, vier Szenen-Auslösern und einer Szenen-Aktion.
+Kein Konto, keine Cloud: Gladys liest jeden Zähler direkt über seine lokale
+API.
+
+> **Ohne die Hardware entwickelt: Rückmeldungen willkommen.** Diese
+> Integration wurde mit dem offiziellen IAMMETER-Simulator, den dokumentierten
+> Antworten der Zähler und einem simulierten Zähler gebaut und getestet, nicht
+> mit einem echten Zähler. Wenn etwas nicht wie beschrieben funktioniert, sag
+> es im [Gladys-Forum](https://community.gladysassistant.com) oder in den
+> [Issues](https://github.com/guim31/gladys-iammeter/issues).
+
+## Was du brauchst
+
+- Gladys Assistant 5.1.0 oder neuer.
+- Einen IAMMETER-Zähler in deinem WLAN, im selben Netzwerk wie Gladys, mit
+  fester IP-Adresse (DHCP-Reservierung im Router).
+- Benutzername und Passwort der Weboberfläche des Zählers: ab Werk `admin` /
+  `admin`.
+
+## Einrichtung
+
+1. Öffne in Gladys **Integrationen**, dann **Von GitHub installieren**, und
+   gib `https://github.com/guim31/gladys-iammeter` ein.
+2. Im Tab **Konfiguration**:
+   - **IP-Adressen der Zähler**: eine oder mehrere Adressen, durch Kommas
+     getrennt (`192.168.1.50, 192.168.1.51`). Hänge `:Port` an, wenn dein
+     Zähler nicht auf Port 80 antwortet.
+   - **Benutzername** und **Passwort**: die der Weboberfläche des Zählers.
+     Lass das Passwort leer, wenn du es nie geändert hast (`admin`).
+   - **Aktualisierungsintervall**: 5 s, 10 s (Standard), 30 s oder 1 min.
+   - **Sprache der Funktionsnamen**: Die Namen werden beim Hinzufügen eines
+     Zählers in dieser Sprache vergeben.
+3. Starte **Zähler testen**: Jede Adresse meldet, ob sie gelesen wurde, mit
+   der gemessenen Leistung, oder warum nicht (keine Antwort, Benutzername oder
+   Passwort abgelehnt, kein IAMMETER-Zähler).
+4. Öffne den Tab **Entdecken** und füge deine Zähler hinzu.
+
+Ein- und dreiphasige Zähler werden automatisch erkannt. Ein Zähler wird über
+seine Seriennummer erkannt: Ändert sich seine IP-Adresse, gib die neue ein,
+Gerät und Verlauf bleiben dieselben.
+
+## Die Geräte in Gladys
+
+Ein Gerät pro Zähler. Jeder Zähler hat:
+
+- **Leistung** (W): mit Vorzeichen, positiv, wenn das Haus aus dem Netz
+  bezieht, negativ, wenn es einspeist (Solarüberschuss). Bei Drehstromzählern
+  die Summe der Phasen (oder die Netto-Summe, wenn der Zähler sie liefert).
+- **Zählerstand Bezug** (kWh): die aus dem Netz bezogene Energie. Diesen
+  Zählerstand rechnet der Energie-Tab von Gladys in Verbrauch und Kosten um.
+- **Zählerstand Einspeisung** (kWh): die ins Netz eingespeiste Energie, als
+  Netz-Einspeisezähler angezeigt (nie als Verbrauch gezählt).
+
+Ein einphasiger Zähler hat zusätzlich **Spannung** (V) und **Strom** (A). Ein
+Drehstromzähler hat zusätzlich für die Phasen A, B und C: **Leistung Phase**
+A, B, C, **Spannung Phase** A, B, C und **Strom Phase** A, B, C.
+
+Leistungen gehen bei jeder Ablesung an Gladys, wenn sie sich ändern;
+Zählerstände, Spannungen und Ströme höchstens einmal pro Minute; jeder Wert
+erneut nach 30 min ohne Änderung. Ein Zähler, der dreimal hintereinander
+nicht antwortet, zeigt das Abzeichen „nicht erreichbar“; seine Werte bleiben.
+
+Frequenz und Leistungsfaktor haben in Gladys weder Einheit noch Typ:
+beide stehen im Widget und in den Ausgaben der Szenen-Aktion.
+
+## Dashboard-Widget
+
+**IAMMETER live** zeigt einen Zähler: seine **Leistung** als Anzeige (nach
+rechts, wenn das Haus aus dem Netz bezieht, nach links, wenn es einspeist),
+die Zählerstände **Bezug** und **Einspeisung** und eine Liste mit Spannung,
+Strom, Leistung und Leistungsfaktor jeder **Phase**, der **Frequenz** des
+Netzes und ob der Zähler antwortet. Einstellungen: der Zähler (leer: der
+erste) und **Phasendetails ausblenden**.
+
+## Szenen
+
+### Auslöser
+
+- **Zähler antwortet nicht mehr**: Ein Zähler hat dreimal hintereinander
+  nicht geantwortet (Stromausfall, WLAN weg).
+- **Zähler antwortet wieder**: Er wird wieder gelesen.
+- **Eine Phase fällt aus**: Die Spannung einer Phase eines Drehstromzählers
+  fällt unter 100 V. Variablen: die Phase (A, B oder C) und ihre Spannung.
+- **Eine Phase ist zurück**: Die Spannung einer ausgefallenen Phase steigt
+  wieder über 180 V.
+
+Jeder lässt sich auf einen Zähler beschränken, die Phasen-Auslöser auf
+bestimmte Phasen. Bei der ersten Ablesung nach einem Start oder einem
+Verbindungsverlust wird nichts ausgelöst.
+
+### Aktionen
+
+- **IAMMETER-Zähler lesen**: Liest den Zähler jetzt und gibt den nächsten
+  Aktionen Leistung, Zählerstände für Bezug und Einspeisung, Spannung
+  (Mittelwert der Phasen), Frequenz und Leistungsfaktor. Antwortet der Zähler
+  nicht, schlägt die Aktion fehl.
+
+### Szenen-Ideen
+
+- Eine Nachricht bekommen, wenn eine Phase des Hauses ausfällt und wenn sie
+  zurück ist.
+- Die Spülmaschine starten, wenn die Leistung eine Weile negativ ist
+  (Solarüberschuss), mit dem Gerätefunktions-Auslöser von Gladys auf
+  **Leistung**.
+- Dir jeden Abend Frequenz und Leistungsfaktor mit **IAMMETER-Zähler lesen**
+  schicken.
+
+## Fehlerbehebung
+
+- **„Benutzername oder Passwort abgelehnt“**: Gib die der Weboberfläche des
+  Zählers ein (öffne `http://<IP des Zählers>` im Browser, um sie zu prüfen).
+- **„Keine Antwort“**: Prüfe die IP-Adresse und ob der Zähler Strom hat und im
+  selben Netzwerk wie Gladys ist. Die Integration läuft in einem Container mit
+  Bridge-Netzwerk: Der Zähler muss vom Gladys-Rechner aus erreichbar sein.
+- **„Kein IAMMETER-Zähler“**: Die Adresse antwortet, aber nicht wie ein Zähler
+  (anderes Gerät oder ein Port, der nicht der des Zählers ist).
+- Starte **Zähler testen** nach jeder Änderung und lies die Protokolle der
+  Integration (`LOG_LEVEL=debug` für jede Ablesung).
+
+## Grenzen
+
+- Nur die lokale API (`/api/monitor`, oder `/monitorjson` bei älterer
+  Firmware). MQTT, Modbus TCP und die IAMMETER-Cloud werden nicht genutzt.
+- Der Zähler wird im gewählten Takt abgefragt; die IAMMETER-Dokumentation
+  nennt keine Grenze für die lokale API, 5 s ist das kürzeste angebotene
+  Intervall.
+- Der Zählerstand Einspeisung wird als Netz-Einspeisung angezeigt: Ein
+  Zähler, der einen Solar-Wechselrichter statt des Netzanschlusses misst, wird
+  nicht als Erzeugung gezählt.
+- Blindleistung und Blindenergie der Drehstromzähler werden nicht gelesen.
+- Nicht mit IAMMETER verbunden.

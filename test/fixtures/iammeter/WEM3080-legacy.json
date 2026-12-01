@@ -1,0 +1,9 @@
+{
+  "_source": "iamMeter 'energy meter json value' documentation and the iammeter Python library: older firmware, /monitorjson only, five values",
+  "method": "uploadsn",
+  "mac": "02000000A002",
+  "version": "1.75.222",
+  "server": "em",
+  "SN": "TESTA002",
+  "Data": [235.38, 0.47, 99, 3.75, 0.0]
+}

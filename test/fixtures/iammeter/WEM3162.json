@@ -1,0 +1,5 @@
+{
+  "_source": "iammeter Python library: the WEM3162 answers a lowercase 'data' list, without serial in older firmware; MAC made up",
+  "mac": "02000000A006",
+  "data": [229.1, 1.12, 212, 75.4, 0.0]
+}

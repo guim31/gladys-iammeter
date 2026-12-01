@@ -1,0 +1,14 @@
+{
+  "_source": "layout read by the iammeter Python library of Home Assistant (fourth 'net' row of the net metering mode); values made up",
+  "method": "uploadsn",
+  "mac": "02000000A005",
+  "version": "i.76.062",
+  "server": "em",
+  "SN": "TESTA005",
+  "Datas": [
+    [231.2, 4.21, 905, 1520.114, 310.402, 50.02, 0.93],
+    [229.8, 1.05, -210, 1210.77, 512.01, 50.02, 0.87],
+    [230.4, 2.4, 480, 1301.5, 205.33, 50.02, 0.87],
+    [0.0, 0.0, 1175, 3210.452, 205.118, 50.02, 0.91]
+  ]
+}

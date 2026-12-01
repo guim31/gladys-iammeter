@@ -30,6 +30,17 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- **Secrets**: the user name and password of the meter web page, stored by
+  Gladys in the integration configuration and sent to the meters only, in an
+  HTTP basic authentication header. They are never logged.
+- **`/data`**: nothing is written there; the meters known to the integration
+  are rebuilt from the devices added in Gladys.
+- **Network**: plain HTTP requests to the addresses entered in the
+  configuration (the local API of the meters has no HTTPS), on the local
+  network only. No cloud service is contacted.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the IAMMETER meters and their firmware.
