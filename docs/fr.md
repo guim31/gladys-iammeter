@@ -87,8 +87,8 @@ réseau et l'état du compteur. Réglages : le compteur (vide : le premier), et
 - **Le compteur répond à nouveau** : il est de nouveau lu.
 - **Une phase est perdue** : la tension d'une phase d'un compteur triphasé
   passe sous 100 V. Variables : la phase (A, B ou C) et sa tension.
-- **Une phase revient** : la tension d'une phase perdue remonte au-dessus de
-  180 V.
+- **Une phase revient** : la tension d'une phase perdue remonte à 180 V ou
+  plus.
 
 Chacun peut se limiter à un compteur, et ceux des phases à certaines phases.
 Rien ne se déclenche à la première lecture après un démarrage ou une perte de

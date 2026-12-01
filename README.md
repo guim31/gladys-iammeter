@@ -29,7 +29,7 @@ User documentation: [English](docs/en.md) · [Français](docs/fr.md) ·
 - "Unreachable" badge after three silent readings.
 - Configuration action **Test the meters**, with a report per address.
 - Scene triggers: meter stops answering, meter answers again, a phase is
-  lost (under 100 V), a phase is back (above 180 V).
+  lost (under 100 V), a phase is back (180 V or more).
 - Scene action **Read an IAMMETER meter**: power, indexes, voltage, frequency
   and power factor for the next actions of a scene.
 - Dashboard widget **IAMMETER live**: power gauge, indexes, voltage, current

@@ -87,7 +87,7 @@ whether the meter answers. Settings: the meter (empty: the first one), and
 - **Meter answers again**: it is read again.
 - **A phase is lost**: the voltage of a phase of a three-phase meter falls
   under 100 V. Variables: the phase (A, B or C) and its voltage.
-- **A phase is back**: the voltage of a lost phase rises above 180 V again.
+- **A phase is back**: the voltage of a lost phase is back at 180 V or more.
 
 Each one can be limited to one meter, and the phase triggers to some phases.
 Nothing fires on the first reading after a start or after a loss of contact.

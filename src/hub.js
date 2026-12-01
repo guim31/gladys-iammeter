@@ -213,10 +213,11 @@ export class IamMeterHub {
   }
 
   /**
-   * Read one address.
+   * Read one address. `count`: whether a failure counts towards the
+   * unreachable detection (the timer's readings only, at a steady pace).
    * @returns {Promise<{ ok: boolean, code?: string, record?: object }>}
    */
-  async readHost(host) {
+  async readHost(host, { count = true } = {}) {
     const entry = this.hosts.get(host) ?? { serial: null, problem: null };
     this.hosts.set(host, entry);
     let reading;
@@ -237,15 +238,25 @@ export class IamMeterHub {
       const record = entry.serial
         ? this.records.get(entry.serial)
         : [...this.records.values()].find((known) => known.host === host);
-      if (record) {
+      if (record && count) {
         this.markFailure(record);
       }
       return { ok: false, code };
     }
     if (entry.problem) {
-      logger.debug(`${host}: answering again`);
+      // A warned problem (credentials, not a meter, never read) gets its line when it heals.
+      const warned = ['auth', 'format'].includes(entry.problem) || !entry.serial;
+      logger[warned ? 'info' : 'debug'](`${host}: answering again`);
     }
     entry.problem = null;
+    if (entry.serial && entry.serial !== reading.serial) {
+      // Another meter at this address: the previous one is not read any more.
+      const previous = this.records.get(entry.serial);
+      if (previous && previous.host === host && count) {
+        previous.failures = this.timings.failuresBeforeUnreachable - 1;
+        this.markFailure(previous);
+      }
+    }
     entry.serial = reading.serial;
     const record = this.onReading(host, reading);
     return { ok: true, record };
@@ -279,7 +290,9 @@ export class IamMeterHub {
     record.readAt = this.now();
     if (wasUnreachable) {
       logger.info(`IAMMETER ${record.serial} answers again`);
-      this.onReachabilityChange(record, TRIGGERS.BACK_ONLINE);
+      // "Back" only after a "lost" event: never for a meter not read since the start.
+      this.onReachabilityChange(record, record.lostNotified ? TRIGGERS.BACK_ONLINE : null);
+      record.lostNotified = false;
     }
     this.checkPhases(record, wasUnreachable);
     this.track(this.publishStates(record));
@@ -292,6 +305,7 @@ export class IamMeterHub {
     if (record.reachable !== false && record.failures >= this.timings.failuresBeforeUnreachable) {
       const known = record.reachable === true;
       record.reachable = false;
+      record.lostNotified = known && this.isCreated(record);
       record.phaseUp = {};
       logger.info(`IAMMETER ${record.serial} (${record.host}) does not answer`);
       this.onReachabilityChange(record, known ? TRIGGERS.UNREACHABLE : null);
@@ -480,12 +494,13 @@ export class IamMeterHub {
     if (key === this.statusKey) {
       return;
     }
-    this.statusKey = key;
     if (key === 'ok') {
       await this.gladys.setConnectionStatus(true);
     } else {
       await this.gladys.setConnectionStatus(false, CONNECTION_TEXT[key]);
     }
+    // Only once Gladys took it: a failed call is sent again at the next cycle.
+    this.statusKey = key;
   }
 
   /** Nudge the widget; `now` skips the pacing (reachability or structure changed). */
@@ -505,7 +520,7 @@ export class IamMeterHub {
     await this.polling;
     const results = await Promise.all(
       this.config.hosts.map(async (host) => {
-        const result = await this.readHost(host);
+        const result = await this.readHost(host, { count: false });
         if (!result.ok) {
           return { host, ok: false, code: result.code };
         }
@@ -531,7 +546,7 @@ export class IamMeterHub {
     if (!record) {
       return { record: null };
     }
-    const result = await this.readHost(record.host);
+    const result = await this.readHost(record.host, { count: false });
     return { record, ok: result.ok && result.record === record };
   }
 
@@ -539,7 +554,7 @@ export class IamMeterHub {
   async poll(externalId) {
     const record = this.resolveDevice(externalId);
     if (record && this.now() - record.readAt >= (this.config.pollSeconds * 1000) / 2) {
-      await this.readHost(record.host);
+      await this.readHost(record.host, { count: false });
     }
   }
 }

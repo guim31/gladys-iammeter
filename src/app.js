@@ -36,6 +36,10 @@ export function registerHandlers(gladys, options = {}) {
     (fn) =>
     async (...args) => {
       await ready;
+      if (!hub.config) {
+        // The start failed (configuration unreadable): say so in red.
+        throw new ActionFailure(INIT_FAILED);
+      }
       return fn(...args);
     };
 

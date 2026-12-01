@@ -407,10 +407,10 @@
         "es": "Una fase vuelve"
       },
       "description": {
-        "en": "The voltage of a lost phase rises above 180 V again.",
-        "fr": "La tension d'une phase perdue remonte au-dessus de 180 V.",
-        "de": "Die Spannung einer ausgefallenen Phase steigt wieder über 180 V.",
-        "es": "La tensión de una fase perdida vuelve a superar 180 V."
+        "en": "The voltage of a lost phase is back at 180 V or more.",
+        "fr": "La tension d'une phase perdue remonte à 180 V ou plus.",
+        "de": "Die Spannung einer ausgefallenen Phase erreicht wieder 180 V oder mehr.",
+        "es": "La tensión de una fase perdida vuelve a 180 V o más."
       },
       "fields": [
         {

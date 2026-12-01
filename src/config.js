@@ -42,6 +42,8 @@ export function parseHosts(raw) {
     const text = entry
       .trim()
       .replace(/^https?:\/\//i, '')
+      // Credentials pasted in a URL (admin:secret@...) are dropped, never kept.
+      .replace(/^[^@/]*@/, '')
       .replace(/\/.*$/, '');
     if (!text) {
       continue;
@@ -63,7 +65,8 @@ export function parseHosts(raw) {
       }
     }
     if (normalized === null) {
-      invalid.push(entry.trim().slice(0, 64));
+      // Shown in the logs and the test report: without what precedes an @.
+      invalid.push(text.replace(/^.*@/, '').slice(0, 64));
     } else if (!hosts.includes(normalized) && hosts.length < MAX_HOSTS) {
       hosts.push(normalized);
     }

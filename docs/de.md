@@ -88,8 +88,8 @@ erste) und **Phasendetails ausblenden**.
 - **Zähler antwortet wieder**: Er wird wieder gelesen.
 - **Eine Phase fällt aus**: Die Spannung einer Phase eines Drehstromzählers
   fällt unter 100 V. Variablen: die Phase (A, B oder C) und ihre Spannung.
-- **Eine Phase ist zurück**: Die Spannung einer ausgefallenen Phase steigt
-  wieder über 180 V.
+- **Eine Phase ist zurück**: Die Spannung einer ausgefallenen Phase erreicht
+  wieder 180 V oder mehr.
 
 Jeder lässt sich auf einen Zähler beschränken, die Phasen-Auslöser auf
 bestimmte Phasen. Bei der ersten Ablesung nach einem Start oder einem

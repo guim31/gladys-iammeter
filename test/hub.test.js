@@ -137,6 +137,20 @@ test('a meter silent for three readings is unreachable, then back, with scene ev
   assert.deepEqual(world.fake.connectionStatus, { connected: true });
 });
 
+test('readings asked by an action do not count towards the unreachable detection', async (t) => {
+  const meter = await fakeMeter('WEM3080');
+  const world = await createWorld({ meters: [meter] });
+  t.after(() => world.stop());
+  await createAll(world);
+  meter.online = false;
+  await tick(world);
+  await world.fake.action('test_meters', {});
+  await world.fake.action('test_meters', {});
+  await world.fake.sceneAction('read_meter', { device: deviceId(world.gladys, 'TESTA001') });
+  assert.equal(world.fake.sceneEvents.length, 0);
+  assert.notEqual(world.hub.records.get('TESTA001').reachable, false);
+});
+
 test('a phase going down and up fires one event each, with its letter and voltage', async (t) => {
   const meter = await fakeMeter('WEM3080T');
   const world = await createWorld({ meters: [meter] });
@@ -181,6 +195,10 @@ test('a meter added in Gladys but off at start is marked unreachable, without ev
   });
   assert.equal(world.fake.sceneEvents.length, 0);
   assert.equal(world.fake.discoveredDevices.at(-1).name, 'IAMMETER WEM3080 TESTA001');
+  meter.online = true;
+  await tick(world);
+  assert.deepEqual(world.fake.transports.at(-1).transport, 'local');
+  assert.equal(world.fake.sceneEvents.length, 0, 'no "back" without a "lost" before');
 });
 
 test('connection status: no address, refused password, then healed by the configuration', async (t) => {

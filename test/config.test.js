@@ -13,6 +13,11 @@ test('addresses: IPs, names and ports, pasted URLs forgiven, mistakes set aside'
     },
   );
   assert.deepEqual(parseHosts(undefined), { hosts: [], invalid: [] });
+  // Credentials pasted in a URL are dropped, even from the ignored entries.
+  assert.deepEqual(parseHosts('http://admin:s3cret@192.0.2.5/ http://admin:s3cret@bad_host/'), {
+    hosts: ['192.0.2.5'],
+    invalid: ['bad_host'],
+  });
 });
 
 test('defaults: admin/admin, 10 s, French names; an unknown value falls back', () => {

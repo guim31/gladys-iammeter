@@ -87,7 +87,7 @@ de la red y si el medidor responde. Ajustes: el medidor (vacío: el primero) y
 - **El medidor vuelve a responder**: se lee de nuevo.
 - **Se pierde una fase**: la tensión de una fase de un medidor trifásico baja
   de 100 V. Variables: la fase (A, B o C) y su tensión.
-- **Una fase vuelve**: la tensión de una fase perdida vuelve a superar 180 V.
+- **Una fase vuelve**: la tensión de una fase perdida vuelve a 180 V o más.
 
 Cada uno puede limitarse a un medidor, y los de fase a algunas fases. Nada se
 dispara en la primera lectura tras un arranque o una pérdida de contacto.
